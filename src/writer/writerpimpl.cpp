@@ -1347,26 +1347,27 @@ void CIsobmffWriter::Pimpl::cleanTempFiles() {
   uint32_t retryCount = 10;
   uint32_t sleepDuration = 100;  // ms
   for (uint32_t retries = 1; retries <= retryCount; ++retries) {
-    auto res = remove(m_tmpFileName.c_str());
-    if (res != 0) {
-#if defined(WIN32) || defined(_WIN32)
-      const uint32_t BUFFER_SIZE = 256;
-      char buffer[BUFFER_SIZE] = {0};
-
-      strerror_s(&buffer[0], BUFFER_SIZE, errno);
-      std::string error(buffer);
-      ILO_LOG_WARNING("Could not delete tempfile %s. Error is: %s", m_tmpFileName.c_str(),
-                      error.c_str());
-#else
-      ILO_LOG_WARNING("Could not delete tempfile %s.", m_tmpFileName.c_str());
-#endif
-      if (errno != EACCES) {
-        break;
-      }
-      ILO_LOG_WARNING("Retrying file deletion of %s ... (%d/%d)", m_tmpFileName.c_str(), retries,
-                      retryCount);
-      std::this_thread::sleep_for(std::chrono::milliseconds(sleepDuration));
+    if (remove(m_tmpFileName.c_str()) == 0) {
+      break;
     }
+
+#if defined(WIN32) || defined(_WIN32)
+    const uint32_t BUFFER_SIZE = 256;
+    char buffer[BUFFER_SIZE] = {0};
+
+    strerror_s(&buffer[0], BUFFER_SIZE, errno);
+    std::string error(buffer);
+    ILO_LOG_WARNING("Could not delete tempfile %s. Error is: %s", m_tmpFileName.c_str(),
+                    error.c_str());
+#else
+    ILO_LOG_WARNING("Could not delete tempfile %s.", m_tmpFileName.c_str());
+#endif
+    if (errno != EACCES) {
+      break;
+    }
+    ILO_LOG_WARNING("Retrying file deletion of %s ... (%d/%d)", m_tmpFileName.c_str(), retries,
+                    retryCount);
+    std::this_thread::sleep_for(std::chrono::milliseconds(sleepDuration));
   }
   m_tmpFileName.clear();
 }
