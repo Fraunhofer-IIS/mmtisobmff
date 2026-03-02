@@ -201,5 +201,25 @@ class CSAPEntry : public CSampleGroupEntry {
  private:
   uint8_t m_sapType;
 };
+
+class CUnknownEntry : public CSampleGroupEntry {
+ public:
+  CUnknownEntry(ilo::ByteBuffer::const_iterator& begin, const ilo::ByteBuffer::const_iterator& end,
+                const ilo::Fourcc& groupingType);
+  CUnknownEntry(const ilo::ByteBuffer& data, const ilo::Fourcc& groupingType);
+
+  void writeEntry(ilo::ByteBuffer& buffer, ilo::ByteBuffer::iterator& position) const override;
+  uint8_t entrySize() const override;
+
+  const ilo::ByteBuffer& data() { return m_data; }
+
+  SAttributeList getAttributeList() const override;
+
+ private:
+  void parse(ilo::ByteBuffer::const_iterator& begin, const ilo::ByteBuffer::const_iterator& end);
+
+ private:
+  ilo::ByteBuffer m_data;
+};
 }  // namespace isobmff
 }  // namespace mmt

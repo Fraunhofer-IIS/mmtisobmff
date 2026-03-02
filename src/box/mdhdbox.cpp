@@ -154,7 +154,17 @@ void CMediaHeaderBox::parseBox(ilo::ByteBuffer::const_iterator& begin,
     m_duration = ilo::readUint64(begin, end);
   }
 
-  m_language = ilo::readIsoLang(begin, end);
+  try {
+    m_language = ilo::readIsoLang(begin, end);
+  } catch (const std::out_of_range& e) {
+    // Issue with buffer length. This is a fatal error.
+    ILO_FAIL("Failed to read ISO 639-2/T language code with error %s.", e.what());
+  } catch (const std::exception& e) {
+    // Issue while interpreting the data to a printable language code. Use 'undefined' as a
+    // fallback.
+    ILO_LOG_ERROR("Failed to read ISO 639-2/T language code with error %s. Falling back to 'und'.",
+                  e.what());
+  }
 
   if (ilo::readUint16(begin, end) != 0) {
     ILO_LOG_WARNING("Predefined value in mdhd box is not zero");

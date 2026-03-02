@@ -88,6 +88,7 @@ amm-info@iis.fraunhofer.de
 
 // System headers
 #include <exception>
+#include <climits>
 
 // External headers
 #include "ilo/bytebuffertools.h"
@@ -281,5 +282,47 @@ void CSAPEntry::parse(ilo::ByteBuffer::const_iterator& begin,
   }
   m_sapType = byteValue & 0x0F;
 }
+
+CUnknownEntry::CUnknownEntry(ilo::ByteBuffer::const_iterator& begin,
+                             const ilo::ByteBuffer::const_iterator& end,
+                             const ilo::Fourcc& groupingType)
+    : CSampleGroupEntry(groupingType) {
+  parse(begin, end);
+}
+
+CUnknownEntry::CUnknownEntry(const ilo::ByteBuffer& data, const ilo::Fourcc& groupingType)
+    : CSampleGroupEntry(groupingType), m_data(data) {
+  ILO_ASSERT_WITH(m_data.size() <= std::numeric_limits<uint8_t>::max(), std::out_of_range,
+                  "Payload size of unknown sample entry exceeds size limits of 255 Bytes.");
+}
+
+void CUnknownEntry::writeEntry(ilo::ByteBuffer& buffer, ilo::ByteBuffer::iterator& position) const {
+  ILO_ASSERT_WITH(std::distance(position, buffer.end()) >=
+                      static_cast<ilo::ByteBuffer::difference_type>(m_data.size()),
+                  std::out_of_range,
+                  "Unknown sample group entry data does not fit in remaining buffer.");
+  position = std::copy(m_data.begin(), m_data.end(), position);
+}
+
+SAttributeList CUnknownEntry::getAttributeList() const {
+  return {};
+}
+
+uint8_t CUnknownEntry::entrySize() const {
+  return static_cast<uint8_t>(m_data.size());
+}
+
+void CUnknownEntry::parse(ilo::ByteBuffer::const_iterator& begin,
+                          const ilo::ByteBuffer::const_iterator& end) {
+  size_t tmpSize = static_cast<size_t>(end - begin);
+  // Restrict payload to 255 Bytes, since the entry size function returns a uint8_t value defined by
+  // the generic sample entry class.
+  ILO_ASSERT_WITH(tmpSize <= std::numeric_limits<uint8_t>::max(), std::out_of_range,
+                  "Payload size of unknown sample entry exceeds size limits of 255 Bytes.");
+  m_data.resize(tmpSize);
+  std::copy(begin, end, m_data.begin());
+  begin += (end - begin);
+}
+
 }  // namespace isobmff
 }  // namespace mmt

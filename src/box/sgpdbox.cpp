@@ -123,11 +123,6 @@ void CSampleGroupDescriptionBox::parseBox(ilo::ByteBuffer::const_iterator& begin
 
   m_groupingType = ilo::readFourCC(begin, end);
 
-  ILO_ASSERT_WITH(m_groupingType == ilo::toFcc("roll") || m_groupingType == ilo::toFcc("prol") ||
-                      m_groupingType == ilo::toFcc("sap "),
-                  std::invalid_argument, "Grouping type: %s is not supported",
-                  ilo::toString(m_groupingType).c_str());
-
   if (CFullBox::version() == 1) {
     m_defaultLength = ilo::readUint32(begin, end);
   } else if (CFullBox::version() >= 2) {
@@ -154,6 +149,11 @@ void CSampleGroupDescriptionBox::parseBox(ilo::ByteBuffer::const_iterator& begin
           std::make_shared<CAudioPreRollEntry>(begin, end);
     } else if (m_groupingType == ilo::toFcc("sap ")) {
       sampleGroupDescriptionEntry.sampleGroupEntry = std::make_shared<CSAPEntry>(begin, end);
+    } else {
+      ILO_LOG_WARNING("Grouping type: %s is not supported. Inserting placeholder entry.",
+                      ilo::toString(m_groupingType).c_str());
+      sampleGroupDescriptionEntry.sampleGroupEntry =
+          std::make_shared<CUnknownEntry>(begin, end, m_groupingType);
     }
   }
 }
