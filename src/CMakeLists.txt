@@ -213,6 +213,7 @@ set(srcWriter
     writer/trak_samplegroups_enhancer.cpp
     writer/traf_samplegroups_enhancer.h
     writer/traf_samplegroups_enhancer.cpp
+    writer/samplegroupsEnhancerConfig.h
     writer/trak_editlist_enhancer.h
     writer/trak_editlist_enhancer.cpp
     writer/trak_userdata_enhancer.h
