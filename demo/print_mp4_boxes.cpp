@@ -155,6 +155,7 @@ amm-info@iis.fraunhofer.de
 #include "box/sidxbox.h"
 #include "box/co64box.h"
 #include "mmtisobmff/reader/input.h"
+#include "box/sratbox.h"
 
 using namespace ilo;
 using namespace mmt::isobmff;
@@ -1444,6 +1445,15 @@ struct BoxPrinter {
         std::cout << treeSpaces << "-- Chunk Offset       : ... "
                   << box->chunkOffsets().size() - maxEntryPrintNr << " more" << std::endl;
       }
+    };
+
+    printMap[(toFcc("srat"))] = [&](const BoxItem& item, const std::string& treeSpaces) {
+      auto box = std::dynamic_pointer_cast<CSamplingRateBox>(item);
+
+      std::cout << treeSpaces << "-- Box Version        : " << static_cast<uint32_t>(box->version())
+                << std::endl;
+      std::cout << treeSpaces << "-- Box Flags          : " << box->flags() << std::endl;
+      std::cout << treeSpaces << "-- Sampling Rate      : " << box->samplingRate() << std::endl;
     };
   }
 

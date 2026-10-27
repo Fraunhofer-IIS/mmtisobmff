@@ -167,6 +167,7 @@ static void registerBoxes(CBoxRegistry::CRegistryMap& boxes) {
   ADD_BOX_REGISTRY(vvc1BoxRegistryEntry);
   ADD_BOX_REGISTRY(vvi1BoxRegistryEntry);
   ADD_BOX_REGISTRY(vvcCBoxRegistryEntry);
+  ADD_BOX_REGISTRY(sratBoxRegistryEntry);
 }
 
 CBoxRegistry::CBoxRegistry() {

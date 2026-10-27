@@ -40,6 +40,8 @@ set(srcBoxes
     box/stssbox.cpp
     box/stcobox.h
     box/stcobox.cpp
+    box/sratbox.h
+    box/sratbox.cpp
     box/co64box.h
     box/co64box.cpp
     box/stscbox.h
