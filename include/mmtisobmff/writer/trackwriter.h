@@ -221,6 +221,11 @@ struct SBaseAudioConfig : STrackConfig {
   uint32_t sampleRate = 0;
   //! Track audio language (required) (if multiple or undefined use "und")
   ilo::IsoLang language = ilo::toIsoLang("und");
+  /*!
+   * @brief Whether to use version 1 of the AudioSampleEntry box instead of version 0.
+   * @note For maximum compatibility, version 0 should be used.
+   */
+  bool useAudioSampleEntryV1 = false;
 };
 
 //! Basic video config valid for all video track types

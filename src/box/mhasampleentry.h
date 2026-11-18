@@ -111,6 +111,9 @@ class CMhaSampleEntry : public box::CAudioSampleEntry {
   //! constructor to init member variables by setting
   explicit CMhaSampleEntry(const SMhaSampleEntryWriteConfig& mhaSampleEntryWriteConfig);
 
+  //! function to get the audio sample entry version
+  uint16_t entryVersion() const override { return box::CAudioSampleEntry::entryVersion(); }
+
   //! function to get the channel count
   uint16_t channelCount() const override { return box::CAudioSampleEntry::channelCount(); }
 

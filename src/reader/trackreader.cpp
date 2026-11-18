@@ -108,6 +108,7 @@ amm-info@iis.fraunhofer.de
 #include "box/jxplbox.h"
 #include "box/colrbox.h"
 #include "box/mhapbox.h"
+#include "box/sratbox.h"
 
 namespace mmt {
 namespace isobmff {
@@ -203,10 +204,12 @@ ilo::Fourcc CGenericTrackReader::codingName() const {
 //-------------------
 
 struct CGenericAudioTrackReader::PimplAudio {
-  PimplAudio(std::shared_ptr<box::CAudioSampleEntry> audioSampleEntry)
-      : m_audioSampleEntry(audioSampleEntry) {}
+  PimplAudio(std::shared_ptr<box::CAudioSampleEntry> audioSampleEntry,
+             std::shared_ptr<box::CSamplingRateBox> samplingRateBox)
+      : m_audioSampleEntry(audioSampleEntry), m_samplingRateBox(samplingRateBox) {}
 
   std::shared_ptr<box::CAudioSampleEntry> m_audioSampleEntry;
+  std::shared_ptr<box::CSamplingRateBox> m_samplingRateBox;
 };
 
 CGenericAudioTrackReader::CGenericAudioTrackReader(
@@ -217,11 +220,32 @@ CGenericAudioTrackReader::CGenericAudioTrackReader(
   ILO_ASSERT(audioSampleEntry != nullptr,
              "Error: Generic Audio Track reader could not access audio sample entry!");
 
+  auto rpimpl = reader_pimpl.lock();
+  const BoxElement& currentTrackElement = getCurrentTrackElement(rpimpl->tree(), tracknumber);
+
+  auto stsdElement = findFirstElementWithFourccAndBoxType<box::CSampleDescriptionBox>(
+      currentTrackElement, ilo::toFcc("stsd"));
+  ILO_ASSERT(stsdElement.get().childCount() == 1, "Only a single sample entry is supported");
+
+  const auto& sampleEntryElement = stsdElement.get()[0];
+
+  std::shared_ptr<box::CSamplingRateBox> sratBox;
+  sratBox = findChildBoxByPathTokens<box::CSamplingRateBox>(
+      sampleEntryElement, ilo::tokenize(std::string{"srat"}, '/'));
+
+  if (audioSampleEntry->entryVersion() == 1) {
+    ILO_ASSERT(sratBox != nullptr, "AudioSampleEntryV1 requires a srat Box");
+  }
+
   pa = std::unique_ptr<CGenericAudioTrackReader::PimplAudio>(
-      new CGenericAudioTrackReader::PimplAudio(audioSampleEntry));
+      new CGenericAudioTrackReader::PimplAudio(audioSampleEntry, sratBox));
 }
 
 CGenericAudioTrackReader::~CGenericAudioTrackReader() {}
+
+uint16_t CGenericAudioTrackReader::entryVersion() const {
+  return pa->m_audioSampleEntry->entryVersion();
+}
 
 uint16_t CGenericAudioTrackReader::channelCount() const {
   return pa->m_audioSampleEntry->channelCount();
@@ -232,6 +256,9 @@ uint16_t CGenericAudioTrackReader::sampleSize() const {
 }
 
 uint32_t CGenericAudioTrackReader::sampleRate() const {
+  if (pa->m_samplingRateBox != nullptr) {
+    return pa->m_samplingRateBox->samplingRate();
+  }
   return pa->m_audioSampleEntry->sampleRate();
 }
 
@@ -339,6 +366,10 @@ uint32_t CMpeghTrackReader::sampleRate() const {
   return pmpegh->m_genericAudioTrackReader.sampleRate();
 }
 
+uint16_t CMpeghTrackReader::entryVersion() const {
+  return pmpegh->m_genericAudioTrackReader.entryVersion();
+}
+
 std::unique_ptr<config::CMhaDecoderConfigRecord> CMpeghTrackReader::mhaDecoderConfigRecord() const {
   std::unique_ptr<config::CMhaDecoderConfigRecord> result;
 
@@ -401,6 +432,10 @@ uint32_t CMp4aTrackReader::sampleRate() const {
 
 uint16_t CMp4aTrackReader::channelCount() const {
   return pmp4a->m_genericAudioTrackReader.channelCount();
+}
+
+uint16_t CMp4aTrackReader::entryVersion() const {
+  return pmp4a->m_genericAudioTrackReader.entryVersion();
 }
 
 std::unique_ptr<config::CMp4aDecoderConfigRecord> CMp4aTrackReader::mp4aDecoderConfigRecord()

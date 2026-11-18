@@ -147,27 +147,44 @@ void CSampleEntry::sanityCheck() {
 
 CAudioSampleEntry::CAudioSampleEntry(ilo::ByteBuffer::const_iterator& begin,
                                      const ilo::ByteBuffer::const_iterator& end)
-    : CSampleEntry(begin, end), m_channelCount(0), m_sampleSize(0), m_sampleRate(0) {
+    : CSampleEntry(begin, end),
+      m_entryVersion(0),
+      m_channelCount(0),
+      m_sampleSize(0),
+      m_sampleRate(0) {
   parseBox(begin, end);
 }
 
 CAudioSampleEntry::CAudioSampleEntry(const SAudioSampleEntryWriteConfig& config)
     : box::CSampleEntry(config),
+      m_entryVersion(config.entryVersion),
       m_channelCount(config.channelCount),
       m_sampleSize(config.sampleSize),
       m_sampleRate(config.sampleRate) {
   updateSize(0);
 
-  ILO_ASSERT_WITH(m_sampleRate <= 0xFFFFu, std::invalid_argument,
-                  "AudioSampleEntry: 32 bit sample rate is not supported currently");
+  ILO_ASSERT_WITH(m_entryVersion == 1 || m_entryVersion == 0, std::invalid_argument,
+                  "Unsupported audio sample entry version");
+
+  if (m_entryVersion == 1) {
+    ILO_ASSERT_WITH(m_sampleRate == 1, std::invalid_argument,
+                    "Sample Rate must be 1 in AudioSampleEntryV1");
+  } else {
+    ILO_ASSERT_WITH(m_sampleRate <= 0xFFFFu, std::invalid_argument,
+                    "AudioSampleEntry: 32 bit sample rate is not supported currently");
+  }
 }
 
 void CAudioSampleEntry::parseBox(ilo::ByteBuffer::const_iterator& begin,
                                  const ilo::ByteBuffer::const_iterator& end) {
-  std::vector<uint32_t> reserved = ilo::readUint32Array(begin, end, 2);
+  m_entryVersion = ilo::readUint16(begin, end);
 
-  ILO_ASSERT(std::accumulate(reserved.begin(), reserved.end(), 0) == 0,
-             "All reserved values in audio sample entry must be 0");
+  ILO_ASSERT(m_entryVersion == 0 || m_entryVersion == 1, "Unsupported audio sample entry version");
+
+  for (uint8_t i = 0; i < 3; ++i) {
+    uint16_t reserved = ilo::readUint16(begin, end);
+    ILO_ASSERT(reserved == 0, "All reserved values in audio sample entry must be 0");
+  }
 
   // channel count
   m_channelCount = ilo::readUint16(begin, end);
@@ -183,12 +200,20 @@ void CAudioSampleEntry::parseBox(ilo::ByteBuffer::const_iterator& begin,
   ILO_ASSERT(ilo::readUint16(begin, end) == 0, "Reserved value in audio sample entry must be zero");
 
   m_sampleRate = ilo::readUint32(begin, end) >> 16;
+
+  if (m_entryVersion == 1) {
+    ILO_ASSERT(m_sampleRate == 1, "Sample Rate must be 1 in AudioSampleEntryV1");
+  }
 }
 
 SAttributeList CAudioSampleEntry::getAttributeList() const {
   SAttributeList attributesList;
 
   SAttribute attribute;
+
+  attribute.key = "Version";
+  attribute.value = std::to_string(m_entryVersion);
+  attributesList.push_back(attribute);
 
   attribute.key = "Channel Count";
   attribute.value = std::to_string(m_channelCount);
@@ -219,8 +244,10 @@ void CAudioSampleEntry::writeHeader(ilo::ByteBuffer& buffer,
                                     ilo::ByteBuffer::iterator& position) const {
   box::CSampleEntry::writeHeader(buffer, position);
 
-  for (uint32_t i = 0; i < 2; ++i) {
-    ilo::writeUint32(buffer, position, 0);
+  ilo::writeUint16(buffer, position, m_entryVersion);
+
+  for (uint16_t i = 0; i < 3; ++i) {
+    ilo::writeUint16(buffer, position, 0);
   }
 
   ilo::writeUint16(buffer, position, m_channelCount);

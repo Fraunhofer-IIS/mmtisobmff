@@ -139,6 +139,7 @@ class CSampleEntry : public CBox {
 class CAudioSampleEntry : public CSampleEntry {
  public:
   struct SAudioSampleEntryWriteConfig : SSampleEntryWriteConfig {
+    uint16_t entryVersion = 0;
     uint16_t channelCount = 2;
     uint16_t sampleSize = 16;
     uint32_t sampleRate = 48000;
@@ -152,6 +153,9 @@ class CAudioSampleEntry : public CSampleEntry {
 
   //! constructor to init member variables by setting
   explicit CAudioSampleEntry(const SAudioSampleEntryWriteConfig& audioSampleEntryWriteConfig);
+
+  //! function to get the audio sample entry version
+  virtual uint16_t entryVersion() const { return m_entryVersion; }
 
   //! function to get the channel count
   virtual uint16_t channelCount() const { return m_channelCount; }
@@ -173,6 +177,7 @@ class CAudioSampleEntry : public CSampleEntry {
   void parseBox(ilo::ByteBuffer::const_iterator& begin, const ilo::ByteBuffer::const_iterator& end);
 
  private:
+  uint16_t m_entryVersion;
   uint16_t m_channelCount;
   uint16_t m_sampleSize;
   uint32_t m_sampleRate;

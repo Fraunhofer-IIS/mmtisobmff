@@ -87,6 +87,7 @@ amm-info@iis.fraunhofer.de
 
 // System includes
 #include <memory>
+#include <limits>
 
 // External includes
 #include "ilo/memory.h"
@@ -94,6 +95,8 @@ amm-info@iis.fraunhofer.de
 // project includes
 #include "mp4a_tree_enhancer.h"
 #include "box/decoderconfigurationfullbox.h"
+#include "box/sratbox.h"
+#include "box/stsdbox.h"
 
 namespace mmt {
 namespace isobmff {
@@ -101,7 +104,33 @@ CMp4aTreeEnhancer::CMp4aTreeEnhancer(BoxElement& subTree, const SMp4aEnhancerCon
   ILO_ASSERT_WITH(subTree.item->type() == (ilo::toFcc("stsd")), std::invalid_argument,
                   "CMp4aTreeEnhancer: stsd box was not found!");
 
-  const auto& mp4aNode = addElement(subTree, config.mp4aConfig);
+  auto stsdBox = std::dynamic_pointer_cast<box::CSampleDescriptionBox>(subTree.item);
+
+  ILO_ASSERT(stsdBox != nullptr, "CMp4aTreeEnhancer could not access stsd box!");
+
+  ILO_ASSERT_WITH(stsdBox->version() == config.mp4aConfig.entryVersion, std::invalid_argument,
+                  "wrong stsd box version");
+
+  auto mp4aConfig = config.mp4aConfig;
+  const bool needSrat = config.mp4aConfig.sampleRate > std::numeric_limits<uint16_t>::max() ||
+                        mp4aConfig.entryVersion == 1;
+
+  box::CSamplingRateBox::SSratBoxWriteConfig sratConfig;
+  if (needSrat) {
+    uint32_t rate = (mp4aConfig.entryVersion == 1) ? 1 : config.mp4aConfig.sampleRate;
+    while (rate > std::numeric_limits<uint16_t>::max()) {
+      rate /= 2;
+    }
+    mp4aConfig.sampleRate = static_cast<uint16_t>(rate);
+    sratConfig.samplingRate = config.mp4aConfig.sampleRate;
+  }
+
+  const auto& mp4aNode = addElement(subTree, mp4aConfig);
+
+  if (needSrat && mp4aConfig.entryVersion == 1) {
+    addElement(mp4aNode, sratConfig);
+    updateSizeAndReturnElementSize(subTree);
+  }
 
   // HINT: For Mp4a the decoder config is mandatory but we are not asserting here on purpose to
   // allow the user to write wrong files if necessary
@@ -112,6 +141,11 @@ CMp4aTreeEnhancer::CMp4aTreeEnhancer(BoxElement& subTree, const SMp4aEnhancerCon
     ilo::ByteBuffer::iterator iter = esds.decoderConfigRecord.begin();
     config.decoderConfig->write(esds.decoderConfigRecord, iter);
     addElement(mp4aNode, esds);
+    updateSizeAndReturnElementSize(subTree);
+  }
+
+  if (needSrat && mp4aConfig.entryVersion == 0) {
+    addElement(mp4aNode, sratConfig);
     updateSizeAndReturnElementSize(subTree);
   }
 }

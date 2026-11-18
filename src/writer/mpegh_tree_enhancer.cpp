@@ -87,6 +87,7 @@ amm-info@iis.fraunhofer.de
 
 // System includes
 #include <memory>
+#include <limits>
 
 // External includes
 #include "ilo/memory.h"
@@ -95,6 +96,8 @@ amm-info@iis.fraunhofer.de
 #include "mpegh_tree_enhancer.h"
 #include "box/decoderconfigurationbox.h"
 #include "box/mhapbox.h"
+#include "box/sratbox.h"
+#include "box/stsdbox.h"
 
 namespace mmt {
 namespace isobmff {
@@ -118,7 +121,34 @@ void CMpeghTreeEnhancer::setup(BoxElement& subTree, const TEnhConfig& config) {
   ILO_ASSERT_WITH(subTree.item->type() == (ilo::toFcc("stsd")), std::invalid_argument,
                   "CMpeghTreeEnhancer: stsd box was not found!");
 
-  const auto& mpeghNode = addElement(subTree, config.sampleEntryConfig);
+  auto stsdBox = std::dynamic_pointer_cast<box::CSampleDescriptionBox>(subTree.item);
+
+  ILO_ASSERT(stsdBox != nullptr, "CMpeghTreeEnhancer could not access stsd box!");
+
+  ILO_ASSERT_WITH(stsdBox->version() == config.sampleEntryConfig.entryVersion,
+                  std::invalid_argument, "wrong stsd box version");
+
+  auto sampleEntryConfig = config.sampleEntryConfig;
+  const bool needSrat =
+      config.sampleEntryConfig.sampleRate > std::numeric_limits<uint16_t>::max() ||
+      sampleEntryConfig.entryVersion == 1;
+
+  box::CSamplingRateBox::SSratBoxWriteConfig sratConfig;
+  if (needSrat) {
+    uint32_t rate = (sampleEntryConfig.entryVersion == 1) ? 1 : config.sampleEntryConfig.sampleRate;
+    while (rate > std::numeric_limits<uint16_t>::max()) {
+      rate /= 2;
+    }
+    sampleEntryConfig.sampleRate = static_cast<uint16_t>(rate);
+    sratConfig.samplingRate = config.sampleEntryConfig.sampleRate;
+    ;
+  }
+  const auto& mpeghNode = addElement(subTree, sampleEntryConfig);
+
+  if (needSrat && sampleEntryConfig.entryVersion == 1) {
+    addElement(mpeghNode, sratConfig);
+    updateSizeAndReturnElementSize(subTree);
+  }
 
   // HINT: For mha1 the decoder config is mandatory but we are not asserting here on purpose to
   // allow to write "wrong" files if necessary (e.g. for special copy functions). It will be
@@ -136,6 +166,11 @@ void CMpeghTreeEnhancer::setup(BoxElement& subTree, const TEnhConfig& config) {
     box::CMhaProfileLevelCompatibilitySetBox::SMhaPBoxWriteConfig mhaPConfig;
     mhaPConfig.profileAndLevelCompatibleSets = config.profileAndLevelCompatibleSets;
     addElement(mpeghNode, mhaPConfig);
+    updateSizeAndReturnElementSize(subTree);
+  }
+
+  if (needSrat && sampleEntryConfig.entryVersion == 0) {
+    addElement(mpeghNode, sratConfig);
     updateSizeAndReturnElementSize(subTree);
   }
 }

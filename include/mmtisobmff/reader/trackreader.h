@@ -274,6 +274,12 @@ class CGenericAudioTrackReader : public CGenericTrackReader {
   virtual ~CGenericAudioTrackReader() override;
 
   /*!
+   * @brief Version as stored in the sample entry
+   *
+   * @return Version of the audio sample entry
+   */
+  uint16_t entryVersion() const;
+  /*!
    * @brief Number of channels as stored in the sample entry
    *
    * @return Number of audio channels for this track
@@ -534,6 +540,13 @@ class CMpeghTrackReader : public ITrackReader {
    */
   uint32_t sampleRate() const;
 
+  /*!
+   * @brief Version as stored in the sample entry
+   *
+   * @return Version of the audio sample entry
+   */
+  uint16_t entryVersion() const;
+
  private:
   struct PimplMpegh;
   std::unique_ptr<PimplMpegh> pmpegh;
@@ -682,6 +695,13 @@ class CMp4aTrackReader : public ITrackReader {
    * a decoder API.
    */
   uint16_t channelCount() const;
+
+  /*!
+   * @brief Version as stored in the sample entry
+   *
+   * @return Version of the audio sample entry
+   */
+  uint16_t entryVersion() const;
 
  private:
   struct PimplMp4a;

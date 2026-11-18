@@ -262,6 +262,7 @@ void setupMpegh(std::weak_ptr<CIsobmffWriter::Pimpl> writerPimpl,
   BoxElement& stsdBoxElement = const_cast<BoxElement&>(stsdBoxElements[0].get());
 
   TEnhConfig enhConfig;
+  enhConfig.sampleEntryConfig.entryVersion = config.useAudioSampleEntryV1 ? 1 : 0;
   enhConfig.sampleEntryConfig.channelCount = 0;
   enhConfig.sampleEntryConfig.sampleRate = config.sampleRate;
   if (config.configRecord) {
@@ -281,6 +282,7 @@ void setupMpegh(std::weak_ptr<CIsobmffWriter::Pimpl> writerPimpl,
 CMpeghTrackWriter::CMpeghTrackWriter(std::weak_ptr<CIsobmffWriter::Pimpl> writerPimpl,
                                      const SMpeghMhm1TrackConfig& config)
     : CTrackWriter(writerPimpl, config) {
+  m_pimpl->m_enhancerConfig.stsdConfig.version = config.useAudioSampleEntryV1 ? 1 : 0;
   auto trakBoxElement = m_pimpl->createTrack();
   setupMpegh<SMhm1EnhancerConfig>(writerPimpl, trakBoxElement, config);
 }
@@ -288,6 +290,7 @@ CMpeghTrackWriter::CMpeghTrackWriter(std::weak_ptr<CIsobmffWriter::Pimpl> writer
 CMpeghTrackWriter::CMpeghTrackWriter(std::weak_ptr<CIsobmffWriter::Pimpl> writerPimpl,
                                      const SMpeghMhm2TrackConfig& config)
     : CTrackWriter(writerPimpl, config) {
+  m_pimpl->m_enhancerConfig.stsdConfig.version = config.useAudioSampleEntryV1 ? 1 : 0;
   auto trakBoxElement = m_pimpl->createTrack();
   setupMpegh<SMhm2EnhancerConfig>(writerPimpl, trakBoxElement, config);
 }
@@ -296,6 +299,7 @@ CMpeghTrackWriter::CMpeghTrackWriter(std::weak_ptr<CIsobmffWriter::Pimpl> writer
                                      const SMpeghMha1TrackConfig& config)
     : CTrackWriter(writerPimpl, config) {
   ILO_ASSERT(config.configRecord != nullptr, "configRecord is mandatory for Mha1");
+  m_pimpl->m_enhancerConfig.stsdConfig.version = config.useAudioSampleEntryV1 ? 1 : 0;
   auto trakBoxElement = m_pimpl->createTrack();
   setupMpegh<SMha1EnhancerConfig>(writerPimpl, trakBoxElement, config);
 }
@@ -306,6 +310,7 @@ CMpeghTrackWriter::~CMpeghTrackWriter() = default;
 CMp4aTrackWriter::CMp4aTrackWriter(std::weak_ptr<CIsobmffWriter::Pimpl> writerPimpl,
                                    const SMp4aTrackConfig& config)
     : CTrackWriter(writerPimpl, config) {
+  m_pimpl->m_enhancerConfig.stsdConfig.version = config.useAudioSampleEntryV1 ? 1 : 0;
   auto trakBoxElement = m_pimpl->createTrack();
 
   auto stsdBoxElements = findAllElementsWithFourccAndBoxType<box::CSampleDescriptionBox>(
@@ -317,6 +322,7 @@ CMp4aTrackWriter::CMp4aTrackWriter(std::weak_ptr<CIsobmffWriter::Pimpl> writerPi
   SMp4aEnhancerConfig mp4aEnhancerConfig;
   mp4aEnhancerConfig.mp4aConfig.channelCount = config.channelCount;
   mp4aEnhancerConfig.mp4aConfig.sampleRate = config.sampleRate;
+  mp4aEnhancerConfig.mp4aConfig.entryVersion = config.useAudioSampleEntryV1 ? 1 : 0;
 
   ILO_ASSERT(config.configRecord != nullptr, "configRecord is mandatory for mp4a");
   mp4aEnhancerConfig.decoderConfig =

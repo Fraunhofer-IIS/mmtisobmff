@@ -111,6 +111,9 @@ class CMp4aSampleEntry : public box::CAudioSampleEntry {
   //! constructor to init member variables by setting
   explicit CMp4aSampleEntry(const SMp4aSampleEntryWriteConfig& mp4aSampleEntryWriteConfig);
 
+  //! fuction to get audio sample entry version
+  uint16_t entryVersion() const override { return box::CAudioSampleEntry::entryVersion(); };
+
   //! function to get the channel count
   uint16_t channelCount() const override { return box::CAudioSampleEntry::channelCount(); }
 
