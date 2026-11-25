@@ -5,3 +5,4 @@
 - Julian Zebelein, Fraunhofer IIS
 - [Moritz Fuchs](https://github.com/mfuchs-iis), Fraunhofer IIS
 - Ziad Shaban, Fraunhofer IIS
+- Franziska Schneider, Fraunhofer IIS
