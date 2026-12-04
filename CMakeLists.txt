@@ -2,7 +2,7 @@ cmake_minimum_required( VERSION 3.16.0 )
 include(FetchContent)
 
 project(mmtisobmff
-  VERSION 1.0.4
+  VERSION 1.1.0
   DESCRIPTION "Fraunhofer modern ISOBMFF Library"
   HOMEPAGE_URL "https://github.com/Fraunhofer-IIS/mmtisobmff"
   LANGUAGES CXX C
@@ -11,7 +11,7 @@ project(mmtisobmff
 FetchContent_Declare(
   ilo
   GIT_REPOSITORY https://github.com/Fraunhofer-IIS/ilo.git
-  GIT_TAG        r2.0.2
+  GIT_TAG        r2.0.3
 )
 
 if(mmtisobmff_included)
