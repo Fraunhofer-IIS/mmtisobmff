@@ -133,9 +133,9 @@ Contributions may be done through a pull request to the upstream repository.
 
 - Create a fork based on the latest master branch.
 - Apply changes to the fork.
-- Add the author names to [AUTHORS.md](./AUTHORS.md).
+- You may add the author names to [AUTHORS.md](./AUTHORS.md) if the changes are significant.
+- Accept the CLA.
 - Create a pull request to the upstream repository. The request must contain a detailed description of its purpose.
-
 
 ## Links
 
@@ -149,4 +149,3 @@ Please see the [LICENSE.txt](./LICENSE.txt) file for the terms of use that apply
 Fraunhofer supports the development of MPEG-H products and services by offering additional software, documentation, and technical advice. In addition, it operates the MPEG-H Trademark Program to ease interoperability testing of end-products. Please visit [www.mpegh.com](https://mpegh.com) for more information.
 
 For more information, please contact amm-info@iis.fraunhofer.de
-
